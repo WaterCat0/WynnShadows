@@ -3,7 +3,7 @@
 	"minVersion": "0.8",
 	"package": "com.wynnculling.mixin",
 	"compatibilityLevel": "JAVA_17",
-	"client": ["MixinWorldRenderer"],
+	"client": ["MixinMinecraftClient", "MixinWorldRenderer"],
 	"injectors": {
 		"defaultRequire": 1
 	}
