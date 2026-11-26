@@ -33,3 +33,16 @@ processResources {
 tasks.withType(JavaCompile).configureEach {
 	it.options.encoding = "UTF-8"
 }
+
+tasks.register('checkCullRules', JavaExec) {
+	dependsOn 'compileJava', 'compileTestJava'
+	classpath = files(sourceSets.main.output.classesDirs, sourceSets.test.output.classesDirs)
+	mainClass = 'com.wynnculling.CullRulesTest'
+}
+
+tasks.named('check') {
+	dependsOn 'checkCullRules'
+}
+
+sourceSets.test.java.srcDir 'src/test/java'
+
