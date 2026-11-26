@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "wynnculling",
+  "version": "${version}",
+  "name": "WynnCulling",
+  "description": "Temporary client probe: logs username and behavior signals for player-like entities on Wynncraft. No culling yet.",
+  "environment": "client",
+  "mixins": ["wynnculling.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "1.21.11",
+    "java": ">=17"
+  }
+}
