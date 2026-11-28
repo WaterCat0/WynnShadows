@@ -4,8 +4,8 @@ Drops far-away entity shadows from the shader shadow map on Wynncraft, so a shad
 shadow work to do each frame. Nothing leaves the screen. Only casters past your distance lose their
 shadow.
 
-Needs Iris or WynnIris and a shader pack. Without one there is no separate shadow pass, so the mod
-does nothing.
+Needs Iris or WynnIris. With no shader pack running there is no shadow map to trim, so the mod
+stays idle and changes nothing.
 
 ## Settings
 
