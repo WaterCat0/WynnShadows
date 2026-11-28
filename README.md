@@ -1,96 +1,50 @@
 # WynnShadows
 
-Client-side Fabric mod for Wynncraft 1.21.11. It drops entity casters from the shader shadow map past
-a distance you set, and leaves the camera pass alone, so nothing disappears from the screen. The
-plaza looks the same; the shadow work behind it gets smaller.
+Drops far-away entity shadows from the shader shadow map on Wynncraft, so a shader pack has less
+shadow work to do each frame. Nothing leaves the screen. Only casters past your distance lose their
+shadow.
 
-On Wynncraft with WynnIris and a shader pack, the shadow map is rebuilt every frame from every caster
-nearby, and most of those casters are not visible on screen. Past a few dozen blocks their shadows
-are not distinguishable anyway.
-
-Without a shader mod the mod does nothing, because a vanilla client has no separate shadow pass to
-thin. WynnIris and Iris both work.
+Needs Iris or WynnIris and a shader pack. Without one there is no separate shadow pass, so the mod
+does nothing.
 
 ## Settings
 
-Open ModMenu and pick WynnShadows. Two sliders, saved to `config/wynnshadows.properties` when you hit
-Done.
+Two sliders in ModMenu, saved to `config/wynnshadows.properties`.
 
-| Setting | Applies to | Default |
+| Setting | Covers | Default |
 | --- | --- | --- |
-| Player distance | Other players | 64 blocks |
-| Decor distance | Everything else: NPCs, mobs, custom models, stands, displays, frames | 32 blocks |
+| Player distance | other players | 64 blocks |
+| Decor distance | NPCs, mobs, custom models, stands, displays, frames | 32 blocks |
 
-A caster past its distance is dropped from the shadow map. Closer than that, it keeps its shadow. Set
-a distance to 0 to drop every caster in that group.
+A caster past its distance loses its shadow. Set 0 to drop the whole group. You keep your shadow, and
+so does whatever you are riding or being carried by.
 
-You always keep your shadow, and so does whatever you are riding or being carried by.
+Past the pack's own `shadowDistance` the caster was already culled, so a larger value gains nothing.
+The packs I tested use 64 to 512 depending on the preset.
 
-There is no mode and no debug toggle.
+## Install
 
-## Why the two distances differ
+Minecraft 1.21.11 and Fabric Loader 0.18.1 or newer. Drop the jar in `mods/`.
 
-Other players are the casters you notice: a shadow that pops in or out next to someone reads as a bug,
-so the default is generous. Decor covers the bulk of the work, and most of it is denser than players
-and less worth looking at, so its default is lower.
-
-Inside the pack's own shadow distance the pack has already culled the caster, so a value above that
-adds nothing: it only means the shadow is dropped further out than the pack would draw it at all. The
-packs I tested set `shadowDistance` between 64 and 512 blocks depending on the preset, with one
-preset at 1024.
+ModMenu and Cloth Config are optional. Without them the mod still culls, reading its properties file,
+and has no settings screen.
 
 ## How it works
 
-Iris builds the shadow map in a pass that walks every entity and asks
-`EntityRenderDispatcher.shouldRender` first, the same gate the camera pass uses. The mod hooks that
-one method, checks whether a shadow map is being built, and answers no for a caster past its distance.
-Outside a shadow pass it answers nothing, which is why your screen is untouched.
+Iris builds the shadow map by walking every entity through `EntityRenderDispatcher.shouldRender`, the
+same gate the camera pass uses. The mod hooks that method, asks Iris whether a shadow map is being
+built, and answers no for a caster past its distance. Outside a shadow pass it never culls.
 
-The shadow-pass flag is read from Iris' public API, `IrisApi.isRenderingShadowPass()`, and falls back
-to `ShadowRenderingState.areShadowsCurrentlyBeingRendered()` when the API is missing. Both read the
-same field, so neither can be right when the other is wrong. A normal frame logs nothing. A line in
-the log means the flag could not be read, or something else went wrong, and the message says which.
+Iris can leave its shadow flag stuck on after a throw. Culling on a stuck flag would remove every
+shadow, so a flag that stays on for over a second across more than 20,000 entities is ignored, and
+culling stops until it clears.
 
-That flag can be left stuck on. Iris sets it at the top of its shadow pass and clears it at the
-bottom, with no `try`/`finally` between, and its debug screen sets it too. One throw in either place
-and the flag never goes off. Culling on a stuck flag would then drop every caster every frame, which
-is a worse bug than the one this mod fixes: no shadows at all. So the flag is distrusted once it has
-stayed on for more than a second across more than 20,000 entities, which is far longer than any real
-pass on any machine. Culling switches off, shadows come back, and one warning explains it. The guard
-clears itself the moment the flag goes off, so a pack reload is not needed.
-
-A pack whose selected profile draws no entity shadow casters makes the mod idle: the gate is never
-called, so nothing can be dropped. Most packs draw them from their middle presets up, and the mod
-cannot help on the ones below.
+Distance is the only rule, so an entity behind a wall next to you keeps its shadow.
 
 ## Build
 
 ```
-./gradlew build          # one jar in build/libs, plus 29 rule checks
+./gradlew build
 ```
 
-One artifact, release only:
-
-| Jar | Contents |
-| --- | --- |
-| `wynnshadows-mc1.21.11-1.0.0.jar` | the mod: gate, distance rule, config, screen |
-
-Drop it in `mods/`. Cloth Config and ModMenu are compile-only, so the mod launches without either and
-simply has no settings screen, using the properties file.
-
-## License
-
-MIT. Do what you like with it; no warranty.
-
-## Icon
-
-`src/main/resources/assets/wynnshadows/icon.png` is generated by `tools/make_icon.py`, which uses only
-the standard library. Edit the colours there and re-run it if the mark needs to change.
-
-## Known limits
-
-- Shadow-only. If entity casting turns out not to be the bottleneck, this mod cannot help; the next
-  thing to look at is geometry and shader passes.
-- The rule is distance only. An entity behind a wall right next to you keeps its shadow, and
-  [EntityCulling](https://github.com/tr7zw/EntityCulling) hiding it on screen does not transfer to the
-  shadow map, because Iris builds that in a separate pass.
+One jar in `build/libs`, and 29 rule checks. MIT licence.
