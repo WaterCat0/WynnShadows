@@ -73,16 +73,19 @@ public final class EntityClassifier {
 	 * screen; only the shadow map gets thinner.
 	 *
 	 * <p>In debug mode the answer is always "keep" after the decision has been counted, which
-	 * makes it a measurement run rather than a culling run.
+	 * makes it a measurement run rather than a culling run. Debug mode only exists in a build that
+	 * carries the measurement pack: in the release jar there is nothing to measure with, so the
+	 * setting is ignored rather than silently disabling every cull.
 	 */
 	public static CullReason classify(Entity entity, Frustum frustum) {
-		boolean debug = CullSettings.debug();
+		Diagnostics diagnostics = Diag.measurement();
+		boolean debug = CullSettings.debug() && Diag.present();
 		long start = debug ? System.nanoTime() : 0L;
 		CullReason reason = decide(entity, frustum);
 		// Camera-pass calls outnumber shadow-pass calls and always keep the entity, so counting
 		// them would bury the by-rule line in a number nobody can act on.
 		if (debug && reason != CullReason.NO_PASS) {
-			DebugStats.record(reason, System.nanoTime() - start);
+			diagnostics.record(reason, System.nanoTime() - start);
 			if (reason.culls()) {
 				return CullReason.KEEP;
 			}

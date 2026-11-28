@@ -24,6 +24,30 @@ repositories {
 def modmenuVersion = project.findProperty("modmenu_version") ?: "17.0.1"
 def clothVersion = project.findProperty("cloth_config_version") ?: "21.11.153"
 
+// Two source sets on purpose. `main` is the mod. `diag` is the measurement pack (probe, debug
+// counters), which the release jar does not contain. The core reaches it only through
+// com.wynnculling.Diagnostics, so nothing in `main` fails to compile without it.
+//
+// Both extra sets borrow `main`'s compile classpath, which is where the remapped Minecraft and
+// loader live.
+sourceSets {
+	diag {
+		java.srcDirs = ['src/diag/java']
+		compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+		runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+	}
+	test {
+		java.srcDirs = ['src/test/java']
+		// The rule tests also cover the debug counters, which live in the measurement pack.
+		compileClasspath += sourceSets.diag.output
+		runtimeClasspath += sourceSets.diag.output
+	}
+}
+
+configurations {
+	diagImplementation.extendsFrom implementation
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
@@ -50,19 +74,55 @@ tasks.withType(JavaCompile).configureEach {
 	it.options.compilerArgs += ["-Xlint:all", "-Werror"]
 }
 
+// The measurement pack is compiled against the finished mod classes, so it can never be built
+// before them and can never drift into a circular dependency.
+tasks.named('compileDiagJava') {
+	dependsOn 'classes'
+	classpath += files(sourceSets.main.output.classesDirs)
+}
+
+// remapJar is the dev artifact: the mod plus the measurement pack. It is what you install while
+// measuring, and it is the only jar that can log fps and would-cull numbers. The pack goes into
+// the plain jar because that is remapJar's input, so it is remapped from named to intermediary
+// along with the rest.
+tasks.named('jar') {
+	dependsOn 'diagClasses'
+	from sourceSets.diag.output
+}
+tasks.named('remapJar') {
+	archiveClassifier = 'dev'
+}
+
+// The release artifact: the same remapped jar with the measurement package removed. Filtering a
+// finished remap instead of remapping twice keeps one mapping pass and guarantees the two jars
+// differ only by those classes.
+tasks.register('releaseJar', Zip) {
+	dependsOn 'remapJar'
+	def devJar = tasks.named('remapJar', net.fabricmc.loom.task.RemapJarTask)
+	from(devJar.flatMap { it.archiveFile }.map { zipTree(it) })
+	exclude 'com/wynnculling/diag/**'
+	// Zip would name this .zip; it has to be installable as a mod jar.
+	archiveExtension = 'jar'
+	archiveClassifier = ''
+	destinationDirectory = layout.buildDirectory.dir('libs')
+}
+
+tasks.named('assemble') {
+	dependsOn 'releaseJar'
+}
+
 tasks.named('test') {
 	// CullRulesTest is a plain main(), not JUnit — checkCullRules runs it.
 	enabled = false
 }
+
 tasks.register('checkCullRules', JavaExec) {
-	dependsOn 'compileJava', 'compileTestJava'
-	classpath = files(sourceSets.main.output.classesDirs, sourceSets.test.output.classesDirs)
+	dependsOn 'compileJava', 'compileDiagJava', 'compileTestJava'
+	classpath = files(sourceSets.main.output.classesDirs, sourceSets.diag.output.classesDirs,
+			sourceSets.test.output.classesDirs)
 	mainClass = 'com.wynnculling.CullRulesTest'
 }
 
 tasks.named('check') {
 	dependsOn 'checkCullRules'
 }
-
-sourceSets.test.java.srcDir 'src/test/java'
-

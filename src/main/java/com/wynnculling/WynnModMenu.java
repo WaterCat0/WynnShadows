@@ -69,33 +69,44 @@ public final class WynnModMenu implements ModMenuApi {
 
 			ConfigCategory diagnostics = builder.getOrCreateCategory(Text.literal("Diagnostics"));
 
-			diagnostics.addEntry(entries
-					.startBooleanToggle(Text.literal("Probe"), CullSettings.probe())
-					.setDefaultValue(false)
-					.setTooltip(Text.literal(
-							"Log measured fps, shadows dropped and what is in view, every 5 seconds.\n"
-									+ "Compare two runs at the same spot to see what culling buys."))
-					.setSaveConsumer(CullSettings::setProbe)
-					.build());
+			if (!Diag.present()) {
+				// Release jar: the pack that does the measuring is not in it, so the toggles would
+				// be two switches that write a file and change nothing.
+				diagnostics.addEntry(entries
+						.startTextDescription(Text.literal(
+								"This is the release build: it does not contain the measurement pack,\n"
+										+ "so the probe and Debug Mode are not available here. Install the -dev\n"
+										+ "jar to measure."))
+						.build());
+			} else {
+				diagnostics.addEntry(entries
+						.startBooleanToggle(Text.literal("Probe"), CullSettings.probe())
+						.setDefaultValue(false)
+						.setTooltip(Text.literal(
+								"Log measured fps, shadows dropped and what is in view, every 5 seconds.\n"
+										+ "Compare two runs at the same spot to see what culling buys."))
+						.setSaveConsumer(CullSettings::setProbe)
+						.build());
 
-			diagnostics.addEntry(entries
-					.startBooleanToggle(Text.literal("Debug Mode"), CullSettings.debug())
-					.setDefaultValue(false)
-					.setTooltip(Text.literal(
-							"Measure without culling: nothing is hidden, and the probe reports what\n"
-									+ "the current mode would have hidden, broken down by rule, plus the\n"
-									+ "cost of the check per entity. This is what to turn on when culling\n"
-									+ "seems to do nothing."))
-					.setSaveConsumer(CullSettings::setDebug)
-					.build());
+				diagnostics.addEntry(entries
+						.startBooleanToggle(Text.literal("Debug Mode"), CullSettings.debug())
+						.setDefaultValue(false)
+						.setTooltip(Text.literal(
+								"Measure without culling: nothing is hidden, and the probe reports what\n"
+										+ "the current mode would have hidden, broken down by rule, plus the\n"
+										+ "cost of the check per entity. This is what to turn on when culling\n"
+										+ "seems to do nothing."))
+						.setSaveConsumer(CullSettings::setDebug)
+						.build());
 
-			// Debug Mode logs on its own. Probe is the other way round: measure while culling.
-			// Worth saying in the screen, because the two look like they do the same thing.
-			diagnostics.addEntry(entries
-					.startTextDescription(Text.literal(
-							"Debug Mode logs without Probe. Use Probe instead when you want the fps line\n"
-									+ "with culling switched on."))
-					.build());
+				// Debug Mode logs on its own. Probe is the other way round: measure while culling.
+				// Worth saying in the screen, because the two look like they do the same thing.
+				diagnostics.addEntry(entries
+						.startTextDescription(Text.literal(
+								"Debug Mode logs without Probe. Use Probe instead when you want the fps line\n"
+										+ "with culling switched on."))
+						.build());
+			}
 
 			builder.setSavingRunnable(CullSettings::save);
 			return builder.build();

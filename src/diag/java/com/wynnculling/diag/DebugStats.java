@@ -1,4 +1,6 @@
-package com.wynnculling;
+package com.wynnculling.diag;
+
+import com.wynnculling.CullReason;
 
 /**
  * Counters behind Debug Mode. Nothing here runs unless debug is on, and every method is called
@@ -53,7 +55,7 @@ public final class DebugStats {
 		worstNanos = 0;
 	}
 
-	/** Empty counters, used when the probe fires and no entity has been classified yet. */
+	/** True when nothing has been classified since the last take or reset. */
 	public static boolean empty() {
 		return calls == 0;
 	}

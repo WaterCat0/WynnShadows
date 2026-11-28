@@ -131,16 +131,6 @@ public final class EntityCullingBridge {
 		}
 	}
 
-	/** Forget everything, so the next call looks the mod up again. */
-	public static void reset() {
-		state = State.UNCHECKED;
-		detail = "not checked";
-		tracingDistance = 0.0;
-		isCulled = null;
-		isForcedVisible = null;
-		cullableType = null;
-	}
-
 	private static State state() {
 		State current = state;
 		if (current != State.UNCHECKED) {

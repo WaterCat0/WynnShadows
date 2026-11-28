@@ -8,20 +8,26 @@ public class WynnCullingMod implements ClientModInitializer {
 	public static final String MOD_ID = "wynnculling";
 	public static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(MOD_ID);
 
-	private static volatile long skips;
+	/** The measurement pack, or the no-op stub in the release jar. Set once at init. */
+	private static volatile Diagnostics diag = Diagnostics.NONE;
 
 	@Override
 	public void onInitializeClient() {
 		// The file is read in WynnConfig's static block; this re-read adopts it explicitly and
 		// creates the file with defaults the first time the mod runs.
 		WynnConfig.load();
-		LOGGER.info("[WynnCulling] mode {} | shader mod: {} | {} | probe {} | debug {}",
+		Diag.install();
+		diag = Diag.measurement();
+		LOGGER.info("[WynnCulling] mode {} | shader mod: {} | {} | diagnostics {} | debug {}",
 				CullSettings.describe(), IrisShadow.source(), EntityCullingBridge.describe(),
-				CullSettings.probe() ? "on" : "off", CullSettings.debug() ? "on" : "off");
+				Diag.present() ? "on" : "not in this build",
+				CullSettings.debug() && Diag.present() ? "on" : "off");
 		LOGGER.info("[WynnCulling] settings: {}", WynnConfig.path());
-		if (CullSettings.debug()) {
-			LOGGER.info("[WynnCulling] debug mode is on: nothing will be hidden, the log will show"
-					+ " what the current mode would have hidden");
+		if (CullSettings.debug() && !Diag.present()) {
+			// Debug Mode hides every cull, so honouring a leftover debug=true in a build that
+			// cannot measure would look exactly like a broken mod. Ignore it and say so.
+			LOGGER.warn("[WynnCulling] debug=true in the properties file is ignored: this build has"
+					+ " no measurement pack, and culling is on. Install the -dev jar to measure.");
 		}
 		EntityClassifier.reset();
 		EntityCullingBridge.refresh();
@@ -29,34 +35,18 @@ public class WynnCullingMod implements ClientModInitializer {
 
 	/** Once per rendered frame, from the client render hook. */
 	public static void onFrame(MinecraftClient mc) {
-		if (!CullSettings.probe() && !CullSettings.debug()) {
-			// Idle. Restart the window rather than leave it running, or the first line after
-			// switching the probe on covers every frame since launch and reports a nonsense fps.
-			WynnCullingProbe.restartWindow();
-			if (!DebugStats.empty()) {
-				DebugStats.reset();
-			}
-			return;
-		}
-		WynnCullingProbe.frame(mc);
+		diag.frame(mc);
 	}
 
 	/**
 	 * One entity skipped in a shadow pass. This is the hot path: it runs per entity per pass, so
-	 * it does nothing but increment.
+	 * it does nothing but increment, and does nothing at all in the release jar.
 	 */
 	public static void onShadowSkip() {
-		skips++;
-	}
-
-	/** Read and clear the shared counter. Called from the probe, never from the render loop. */
-	static long takeSkips() {
-		long v = skips;
-		skips -= v;
-		return v;
+		diag.skipped();
 	}
 
 	public static void onShutdown() {
-		WynnCullingProbe.summary(LOGGER);
+		diag.shutdown();
 	}
 }

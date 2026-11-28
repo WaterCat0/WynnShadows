@@ -1,5 +1,7 @@
 package com.wynnculling;
 
+import com.wynnculling.diag.DebugStats;
+
 public final class CullRulesTest {
 
 	/** Wynncraft private-use glyph suffix that terminates every NPC nameplate. */

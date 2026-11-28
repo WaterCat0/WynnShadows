@@ -54,9 +54,9 @@ chickens, pets, guild banners, crafting stations. Set either to 0 to switch that
 
 ## Debug Mode
 
-Debug Mode runs the whole decision and then keeps the entity anyway. Nothing is hidden, and the
-probe reports what the current mode would have hidden, which rule matched, and what the check cost
-per entity:
+Debug Mode exists only in the dev jar. It runs the whole decision and then keeps the entity anyway.
+Nothing is hidden, and the probe reports what the current mode would have hidden, which rule
+matched, and what the check cost per entity:
 
 ```
 [WynnCulling] fps=214 vanilla=214 shadow-skips/s=0 mode=selective (decor 64b, models 64b), debug: nothing hidden would-cull/s=41200 gate=310ns/entity (0.7% of frame) scene=chunks=441 entities=812 at=124/-2108/-1320
@@ -67,7 +67,8 @@ That is the log to send with a bug report, and the one to read when culling seem
 `would-cull/s=0` with a full plaza means the settings do not match the scene, not that the mod is
 faster than it looks. Turning on Debug Mode alone is enough to get both lines; the separate Probe
 switch keeps the measurement line running with culling enabled, which is what you want when
-comparing two real runs.
+comparing two real runs. With the release jar installed, a leftover `debug=true` in the properties
+file is ignored with a warning: honouring it there would hide every cull and look like a broken mod.
 
 ### When the measurement line loses its counters
 
@@ -111,9 +112,27 @@ the scene grew from 541 to 809 entities while the modes ran in fixed order.
 
 ## Build
 
+Two artifacts come out of one build, and they differ only by the measurement package
+(`com/wynnculling/diag`):
+
 ```
-./gradlew build          # jar in build/libs, plus 76 rule checks
+./gradlew build          # both jars in build/libs, plus 83 rule checks
 ```
+
+| Jar | Size | Contents |
+| --- | --- | --- |
+| `wynnculling-mc1.21.11-0.1.0.jar` | release | the mod: gate, classifier, rules, config, screen |
+| `wynnculling-mc1.21.11-0.1.0-dev.jar` | dev | release plus the probe and debug counters |
+
+Install the release jar to play. Install the dev jar when you want the fps line, `would-cull/s`,
+the per-rule breakdown and the gate cost: those come from the measurement pack, which is not in
+the release jar at all. The core reaches it through `Diagnostics`, a one-method-per-event seam
+(`frame`, `skipped`, `record`, `shutdown`); `Diag` looks the pack up by name at startup and leaves
+a no-op stub in place when it is absent. So a release jar carries no probe code, no debug counters,
+and no per-frame work beyond four interface calls that do nothing.
+
+Debug Mode and Probe are hidden in the config screen of a release build rather than shown as two
+switches that write a file and change nothing.
 
 Drop the jar in `mods/`. Cloth Config and ModMenu are compile-only, so the mod launches without
 either and simply has no settings screen.
