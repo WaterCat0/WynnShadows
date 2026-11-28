@@ -16,14 +16,14 @@ Two sliders in ModMenu, saved to `config/wynnshadows.properties`.
 | Player distance | other players | 64 blocks |
 | Decor distance | NPCs, mobs, custom models, stands, displays, frames | 32 blocks |
 
-A caster past its distance loses its shadow. Set 0 to drop the whole group, or slide to the far
-right and the slider reads `inf`: that culls nothing, so the mod stays out of the way. You keep your
-shadow, and so does whatever you are riding or being carried by.
+A caster past its distance loses its shadow. Set 0 to drop the whole group. The slider runs 0 to 256,
+then one more stop that reads `inf` and culls nothing, so sliding past 256 turns the mod off. You
+keep your shadow, and so does whatever you are riding or being carried by.
 
 Past the pack's own `shadowDistance` the caster was already culled, so a larger value gains nothing.
-Most presets sit between 64 and 224, the highest I found was 1024 on an unplayable preset, and one
-pack exposed no such setting at all. That spread is why the top of the slider is a plain `inf`
-rather than a number that pretends to be useful.
+That distance varies by pack and preset, from 64 up to 1024, and one pack has no such setting at all.
+So 256 stays a plain number and the stop after it says `inf` instead of pretending a bigger number
+does more.
 
 ## Install
 
@@ -50,4 +50,4 @@ Distance is the only rule, so an entity behind a wall next to you keeps its shad
 ./gradlew build
 ```
 
-One jar in `build/libs`, and 32 rule checks. MIT licence.
+One jar in `build/libs`, and 35 rule checks. MIT licence.

@@ -33,7 +33,7 @@ public final class WynnShadowsClothScreen implements ConfigScreenFactory<Screen>
 
 		culling.addEntry(entries
 				.startIntSlider(Text.literal("Player distance"), (int) CullSettings.playerRange(), 0,
-						CullSettings.MAX_RANGE)
+						CullSettings.OFF_RANGE)
 				.setDefaultValue(64)
 				.setTooltip(Text.literal(
 						"Blocks another player keeps their shadow. Past it their shadow is dropped.\n"
@@ -44,7 +44,7 @@ public final class WynnShadowsClothScreen implements ConfigScreenFactory<Screen>
 
 		culling.addEntry(entries
 				.startIntSlider(Text.literal("Decor distance"), (int) CullSettings.decorRange(), 0,
-						CullSettings.MAX_RANGE)
+						CullSettings.OFF_RANGE)
 				.setDefaultValue(32)
 				.setTooltip(Text.literal(
 						"Blocks everything else keeps its shadow: NPCs, mobs, custom models,\n"

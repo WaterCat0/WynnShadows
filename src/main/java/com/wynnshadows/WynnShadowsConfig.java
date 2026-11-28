@@ -56,9 +56,9 @@ public final class WynnShadowsConfig {
 		}
 		String text = """
 				# WynnShadows. The in-game screen rewrites this file; a hand edit is read at the
-				# next launch. Both values are in blocks, 0 to 256, where 256 means inf and
-				# culls nothing. A caster past its range loses its shadow; one closer keeps it.
-				# You and your mount always keep yours.
+				# next launch. Both values are in blocks: 0 to 256, where 256 still culls.
+				# 257 is the far stop and means inf, which culls nothing. A caster past its range
+				# loses its shadow; one closer keeps it. You and your mount always keep yours.
 				#
 				# playerRange  other players
 				# decorRange   everything else: NPCs, mobs, custom models, displays, frames

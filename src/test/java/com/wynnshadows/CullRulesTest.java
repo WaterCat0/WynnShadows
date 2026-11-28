@@ -32,9 +32,8 @@ public final class CullRulesTest {
 		// Slider bounds are enforced here, so a hand-edited file cannot ask for a 10000 block range.
 		CullSettings.setDecorRange(10_000);
 		checks++;
-		if (CullSettings.decorRange() != CullSettings.MAX_RANGE
-				|| CullSettings.decorRangeSq() != (double) CullSettings.MAX_RANGE * CullSettings.MAX_RANGE) {
-			throw new AssertionError("range should clamp to the slider max, got " + CullSettings.decorRange());
+		if (CullSettings.decorRange() != CullSettings.OFF_RANGE) {
+			throw new AssertionError("range should clamp to the off stop, got " + CullSettings.decorRange());
 		}
 		CullSettings.setDecorRange(-5);
 		checks++;
@@ -42,19 +41,34 @@ public final class CullRulesTest {
 			throw new AssertionError("range should clamp to 0, got " + CullSettings.decorRange());
 		}
 
-		// The top of the slider reads as inf and has to behave as unlimited in the rule itself.
+		// 256 is a real distance and still culls: only the stop above it is inf.
 		CullSettings.setDecorRange(CullSettings.MAX_RANGE);
 		checks++;
+		if (CullSettings.decorRange() != 256.0 || CullSettings.isUnlimited(CullSettings.decorRange())) {
+			throw new AssertionError("256 must be a number, got " + CullSettings.decorRange());
+		}
+		checks++;
+		if (!CullRules.shouldCull(false, 300.0 * 300.0, CullSettings.decorRangeSq())) {
+			throw new AssertionError("256 must still drop a caster past it");
+		}
+		checks++;
 		if (CullRules.shouldCull(false, 255.0 * 255.0, CullSettings.decorRangeSq())) {
-			throw new AssertionError("inf must keep a caster just inside it");
+			throw new AssertionError("256 must keep a caster inside it");
+		}
+
+		// The inf stop has to behave as unlimited in the rule itself.
+		CullSettings.setDecorRange(CullSettings.OFF_RANGE);
+		checks++;
+		if (CullRules.shouldCull(false, 256.0 * 256.0, CullSettings.decorRangeSq())) {
+			throw new AssertionError("inf must keep a caster at 256 blocks");
 		}
 		checks++;
 		if (!CullSettings.isUnlimited(CullSettings.decorRange())) {
-			throw new AssertionError("the slider max must report as unlimited");
+			throw new AssertionError("the inf stop must report as unlimited");
 		}
 		checks++;
-		if (CullSettings.isUnlimited(CullSettings.MAX_RANGE - 1)) {
-			throw new AssertionError("one step below the max must still cull");
+		if (CullSettings.isUnlimited(CullSettings.MAX_RANGE)) {
+			throw new AssertionError("256 must not report as unlimited");
 		}
 
 		// A missing key is NaN, which must leave the default rather than zero the range.
