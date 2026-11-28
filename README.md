@@ -6,7 +6,7 @@ plaza looks the same; the shadow work behind it gets smaller.
 
 On Wynncraft with WynnIris and a shader pack, the shadow map is rebuilt every frame from every caster
 nearby, and most of those casters are not visible on screen. Past a few dozen blocks their shadows
-are not distinguishable anyway. That is the work this mod removes.
+are not distinguishable anyway.
 
 Without a shader mod the mod does nothing, because a vanilla client has no separate shadow pass to
 thin. WynnIris and Iris both work.
@@ -26,17 +26,18 @@ a distance to 0 to drop every caster in that group.
 
 You always keep your shadow, and so does whatever you are riding or being carried by.
 
-There is no mode and no debug toggle. The mod does one thing.
+There is no mode and no debug toggle.
 
 ## Why the two distances differ
 
 Other players are the casters you notice: a shadow that pops in or out next to someone reads as a bug,
 so the default is generous. Decor covers the bulk of the work, and most of it is denser than players
-and less worth looking at, so its default is lower. Both are yours to change.
+and less worth looking at, so its default is lower.
 
 Inside the pack's own shadow distance the pack has already culled the caster, so a value above that
-adds nothing: it only means the shadow is dropped further out than the pack would draw it at all. Most
-packs on the test instance set `shadowDistance` between 64 and 320 blocks at playable presets.
+adds nothing: it only means the shadow is dropped further out than the pack would draw it at all. The
+packs I tested set `shadowDistance` between 64 and 512 blocks depending on the preset, with one
+preset at 1024.
 
 ## How it works
 
@@ -47,8 +48,8 @@ Outside a shadow pass it answers nothing, which is why your screen is untouched.
 
 The shadow-pass flag is read from Iris' public API, `IrisApi.isRenderingShadowPass()`, and falls back
 to `ShadowRenderingState.areShadowsCurrentlyBeingRendered()` when the API is missing. Both read the
-same field, so neither can be right when the other is wrong. The mod logs nothing when it works; a
-line in the log means one of those two could not be read, and culling is off.
+same field, so neither can be right when the other is wrong. A normal frame logs nothing. A line in
+the log means the flag could not be read, or something else went wrong, and the message says which.
 
 That flag can be left stuck on. Iris sets it at the top of its shadow pass and clears it at the
 bottom, with no `try`/`finally` between, and its debug screen sets it too. One throw in either place
@@ -90,8 +91,6 @@ the standard library. Edit the colours there and re-run it if the mark needs to 
 
 - Shadow-only. If entity casting turns out not to be the bottleneck, this mod cannot help; the next
   thing to look at is geometry and shader passes.
-- A pack whose selected profile draws no entity shadow casters removes the work entirely, and the mod
-  has no way to cull what the pack never builds.
 - The rule is distance only. An entity behind a wall right next to you keeps its shadow, and
   [EntityCulling](https://github.com/tr7zw/EntityCulling) hiding it on screen does not transfer to the
   shadow map, because Iris builds that in a separate pass.
