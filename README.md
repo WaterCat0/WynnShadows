@@ -31,12 +31,15 @@ pass:
 
 - EntityCulling hid the entity: its shadow goes, whatever the distance and whatever the mode.
   A crafting station behind a wall two blocks away is exactly the case the ranges cannot touch.
-- EntityCulling says visible: the entity keeps its shadow, and the ranges below decide.
-- The entity is past EntityCulling's own `tracingDistance` (128 blocks by default): EntityCulling
-  has not looked at it, so there is no verdict to reuse and the ranges are the only rule left.
+- EntityCulling says visible, or the entity is outside the camera frustum, or it is past
+  EntityCulling's own `tracingDistance` (128 blocks by default): there is nothing to reuse, so the
+  mode and the ranges decide. Past its range EntityCulling marks everything visible without
+  tracing, which is not an answer.
 
 The verdict is read from EntityCulling's own `Cullable` interface and its `tracingDistance` from
-its config, both looked up by name at runtime. EntityCulling is not a dependency: without it the
+its config, both looked up by name at runtime. The frustum check comes first because it is cheap
+and because an entity the camera cannot see cannot be traced. A hidden entity keeps its shadow if
+the shadow pass is not looking at it either, which is what the distance rules already handle. EntityCulling is not a dependency: without it the
 mod runs on the ranges alone, and a future EntityCulling release that renames the interface turns
 the integration off with one line in the log instead of a crash. The startup line says which
 happened:
