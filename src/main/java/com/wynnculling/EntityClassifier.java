@@ -78,7 +78,9 @@ public final class EntityClassifier {
 		boolean debug = CullSettings.debug();
 		long start = debug ? System.nanoTime() : 0L;
 		CullReason reason = decide(entity);
-		if (debug) {
+		// Camera-pass calls outnumber shadow-pass calls and always keep the entity, so counting
+		// them would bury the by-rule line in a number nobody can act on.
+		if (debug && reason != CullReason.NO_PASS) {
 			DebugStats.record(reason, System.nanoTime() - start);
 			if (reason.culls()) {
 				return CullReason.KEEP;

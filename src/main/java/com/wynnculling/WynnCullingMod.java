@@ -29,9 +29,9 @@ public class WynnCullingMod implements ClientModInitializer {
 	/** Once per rendered frame, from the client render hook. */
 	public static void onFrame(MinecraftClient mc) {
 		if (!CullSettings.probe() && !CullSettings.debug()) {
-			// Idle: drop the counters so switching the probe on does not open with a spike built
-			// from the whole session up to that moment.
-			takeSkips();
+			// Idle. Restart the window rather than leave it running, or the first line after
+			// switching the probe on covers every frame since launch and reports a nonsense fps.
+			WynnCullingProbe.restartWindow();
 			if (!DebugStats.empty()) {
 				DebugStats.reset();
 			}
