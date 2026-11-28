@@ -69,6 +69,42 @@ faster than it looks. Turning on Debug Mode alone is enough to get both lines; t
 switch keeps the measurement line running with culling enabled, which is what you want when
 comparing two real runs.
 
+### When the measurement line loses its counters
+
+The line drops `would-cull/s` and `gate=` on its own when no entity reached the gate in that window:
+
+```
+fps=200 vanilla=211 shadow-skips/s=0 mode=everything but you, debug: nothing hidden scene=...   ← no counters
+```
+
+That is not the mod turning itself off. Iris sets `ShadowRenderer.ACTIVE = true` before it builds
+the shadow map, and the classifier only records a verdict inside that window, so a window where the
+shadow pass did not run classifies nothing and has nothing to report. It happens in a menu, during a
+resource reload, and whenever a shader pack leaves entity shadows out. Nothing is wrong and there is
+nothing to fix: the line is saying the shadow pass was not there to thin.
+
+The pack decides that, not the mod. `shadowEntities` defaults to `true` when a pack does not mention
+it, so most packs do draw entity shadows. A pack that sets `ENTITY_SHADOWS_ENABLED=0`, or exposes it
+only in a high preset, draws none, and then there is no entity shadow work to remove. Solas for
+instance puts `SHADOW_ENTITIES` in its `ULTRA` profile only, so on `HIGH` it draws no entity shadows
+at all. Check the pack's shadow settings before concluding the mod stopped working.
+
+One of these has not been confirmed. On the session that produced this section, switching from
+`I Like Vanilla` to `Solas` on `HIGH` was followed by the counters going quiet for the rest of the
+run, and Solas on `HIGH` does not fire `SHADOW_ENTITIES`. That is consistent, but the run also
+changed scene and coordinates at the same time, so it is not proven. If the counters stay off with a
+pack whose entity shadows are on, that is a bug and worth reporting with both log lines.
+
+The startup line names the source that answers the shadow-pass question:
+
+```
+[WynnCulling] mode everything but you | shader mod: WynnIris via public API | EntityCulling 1.12.2, verdicts reused inside 128b | probe on | debug on
+```
+
+`via public API` is `IrisApi.isRenderingShadowPass()`. `via ShadowRenderingState` means the API was
+missing and the fallback answered. Both read the same `ShadowRenderer.ACTIVE` field, so neither can
+be right when the other is wrong.
+
 To compare, stand still in one spot, note the coordinates, run one mode for 30 seconds, then the
 other. Change the mode second so the entity count stays put: last session's numbers drifted because
 the scene grew from 541 to 809 entities while the modes ran in fixed order.
