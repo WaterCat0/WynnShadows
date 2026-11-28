@@ -28,10 +28,10 @@ def build_pixels():
     cx = cy = SIZE / 2.0
     radius = SIZE * 0.22
     # Its shadow: an ellipse offset down and slightly right, as if lit from the
-    # upper left. Drawn first so the disc sits on top of it and the shadow shows
-    # only where it peeks out below.
-    ex, ey = cx + radius * 0.12, cy + radius * 0.85
-    srx, sry = radius * 1.15, radius * 0.5
+    # upper left. Centred low enough that its darkest part clears the disc, or the
+    # only visible part would be the faded edge.
+    ex, ey = cx + radius * 0.12, cy + radius * 1.15
+    srx, sry = radius * 1.15, radius * 0.45
     for y in range(SIZE):
         row = []
         for x in range(SIZE):
