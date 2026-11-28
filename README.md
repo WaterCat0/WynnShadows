@@ -15,9 +15,35 @@ Open ModMenu and pick WynnCulling. Values save when you hit Done and persist in
 
 | Mode | What it drops from the shadow map |
 | --- | --- |
+| Everything but you | Every caster except the local player, real players included. Default |
 | Selective | NPCs, fake players and stands, plus decor past `decorRange` and mob-built models past `modelRange` |
-| Everything but you | Every caster except the local player, real players included |
 | Keep real players | Everything except real players, who keep their shadows |
+
+## EntityCulling integration
+
+[EntityCulling](https://github.com/tr7zw/EntityCulling) path-traces entities and hides the ones
+behind walls, but it does that in `LevelRenderer` while extracting entities for the camera. Iris
+builds the shadow map in a separate pass through `EntityRenderDispatcher.shouldRender`, so
+everything EntityCulling hides still casts a shadow. Two mods, one gap.
+
+With EntityCulling installed, this mod reads its per-entity verdict and applies it in the shadow
+pass:
+
+- EntityCulling hid the entity: its shadow goes, whatever the distance and whatever the mode.
+  A crafting station behind a wall two blocks away is exactly the case the ranges cannot touch.
+- EntityCulling says visible: the entity keeps its shadow, and the ranges below decide.
+- The entity is past EntityCulling's own `tracingDistance` (128 blocks by default): EntityCulling
+  has not looked at it, so there is no verdict to reuse and the ranges are the only rule left.
+
+The verdict is read from EntityCulling's own `Cullable` interface and its `tracingDistance` from
+its config, both looked up by name at runtime. EntityCulling is not a dependency: without it the
+mod runs on the ranges alone, and a future EntityCulling release that renames the interface turns
+the integration off with one line in the log instead of a crash. The startup line says which
+happened:
+
+```
+[WynnCulling] mode everything but you | shader mod: WynnIris via public API | EntityCulling 1.12.2, verdicts reused inside 128b | probe on | debug on
+```
 
 `decorRange` covers armor stands, item, text and block displays, interaction entities, frames and
 paintings. `modelRange` covers the mobs Wynncraft builds custom models from: mounts, dragons,
@@ -53,6 +79,12 @@ the scene grew from 541 to 809 entities while the modes ran in fixed order.
 Drop the jar in `mods/`. Cloth Config and ModMenu are compile-only, so the mod launches without
 either and simply has no settings screen.
 
+## Reference source
+
+`reference/EntityCulling` and `reference/Iris` are shallow clones, kept so the integration can be
+checked against real code instead of guesswork. They are not built or shipped; `reference/` is
+ignored by git.
+
 ## Known limits
 
 - Shadow-only. If the entity work turns out not to be the bottleneck, this mod cannot help; the
@@ -61,3 +93,8 @@ either and simply has no settings screen.
   A reload of the world clears it too.
 - The NPC nameplate rule reads private-use glyphs in text displays. A server that stops using them
   turns the rule off without notice.
+- The EntityCulling integration reads a boolean that its culling thread writes. A verdict can be one
+  cull pass old (about 10 to 20 ms), which is the same lag its own camera pass sees. That is why it
+  also honours `isForcedVisible`, so a shadow never disappears before the entity does.
+- EntityCulling's `skipEntityCulling` debug switch is not read. Turning that on leaves the verdicts
+  stale, so turn this mod's Debug Mode on instead; it culls nothing and measures properly.

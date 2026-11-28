@@ -67,6 +67,25 @@ public final class CullRules {
 		return distanceSq > range * range;
 	}
 
+	/**
+	 * The one rule that uses EntityCulling's answer.
+	 *
+	 * <p>EntityCulling only decides inside its tracing distance, so past that range a "visible"
+	 * verdict means "not measured". Two things follow, and they are separate on purpose:
+	 * <ul>
+	 *   <li>inside its range, its verdict wins outright, which is why a near entity it hid stays
+	 *       hidden here even though no distance rule would have touched it;</li>
+	 *   <li>past its range, keep the entity. That band is where this mod's own ranges do the work,
+	 *       and it is the only band where they still matter.</li>
+	 * </ul>
+	 *
+	 * @param traced     the entity is inside EntityCulling's tracing distance, so it has a verdict
+	 * @param ecCulled   EntityCulling's path tracer hid the entity this frame
+	 */
+	public static boolean shouldCullByEntityCulling(boolean traced, boolean ecCulled) {
+		return traced && ecCulled;
+	}
+
 	/** True for display entities Wynncraft stacks to build custom models and labels. */
 	public static boolean isDecor(String typeId) {
 		if (typeId == null) return false;

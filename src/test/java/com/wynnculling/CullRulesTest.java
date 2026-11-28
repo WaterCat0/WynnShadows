@@ -98,12 +98,22 @@ public final class CullRulesTest {
 				throw new AssertionError("reason " + reason + " has no label");
 			}
 		}
+		// EntityCulling rule. The interesting case is the near entity: its path tracer culled it,
+		// so it loses its shadow even though no range would have reached it. Outside its tracing
+		// distance the answer is not an answer, so the entity stays.
+		checkEntityCulling(false, false, false, "untraced entity is left to the distance rules");
+		checkEntityCulling(false, true, false, "traced and visible keeps its shadow");
+		checkEntityCulling(true, true, true, "traced and hidden loses its shadow");
+		checkEntityCulling(true, true, true, "close entity still loses it: distance is not the rule here");
+		checkEntityCulling(false, false, true, "culled outside the tracing distance is not trusted");
+
 		checkReason(false, CullReason.SELF, "self kept");
 		checkReason(false, CullReason.MOUNT, "mount kept");
 		checkReason(false, CullReason.KEEP, "nothing matched");
 		checkReason(false, CullReason.KEEP_REAL_PLAYER, "real player kept");
 		checkReason(false, CullReason.NO_PASS, "camera pass never culls");
-		checkReason(true, CullReason.CULL_ALL, "cull-all drops");
+		checkReason(true, CullReason.CULL_ALL, "everything-but-you drops");
+		checkReason(true, CullReason.ENTITY_CULLING, "EntityCulling verdict drops");
 		checkReason(true, CullReason.KEEP_PLAYERS, "not a real player drops");
 		checkReason(true, CullReason.MODEL_RANGE, "past model range drops");
 		checkReason(true, CullReason.DECOR_RANGE, "past decor range drops");
@@ -125,6 +135,15 @@ public final class CullRulesTest {
 		}
 
 		System.out.println("CullRulesTest: " + checks + " checks passed");
+	}
+
+	private static void checkEntityCulling(boolean expected, boolean traced, boolean culled, String label) {
+		checks++;
+		boolean actual = CullRules.shouldCullByEntityCulling(traced, culled);
+		if (actual != expected) {
+			throw new AssertionError(label + ": expected " + expected + ", got " + actual
+					+ " (traced=" + traced + ", culled=" + culled + ")");
+		}
 	}
 
 	private static void checkReason(boolean expected, CullReason reason, String label) {

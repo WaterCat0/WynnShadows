@@ -11,15 +11,15 @@ package com.wynnculling;
 public final class CullSettings {
 
 	public enum Mode {
-		/** Identity rules plus the two distance ranges. Default. */
-		SELECTIVE,
-		/** Every shadow caster except the local player is dropped, real players included. */
+		/** Default. Every shadow caster except the local player is dropped. */
 		CULL_ALL,
+		/** Identity rules plus the two distance ranges, and no blanket drop. */
+		SELECTIVE,
 		/** Real players keep their shadows, everything else loses theirs. */
 		KEEP_PLAYERS
 	}
 
-	private static volatile Mode mode = Mode.SELECTIVE;
+	private static volatile Mode mode = Mode.CULL_ALL;
 	private static volatile double decorRange = 64.0;
 	private static volatile double modelRange = 64.0;
 	private static volatile boolean probe;
@@ -98,7 +98,7 @@ public final class CullSettings {
 	public static String describe() {
 		String base = switch (mode) {
 			case SELECTIVE -> "selective (decor " + (int) decorRange + "b, models " + (int) modelRange + "b)";
-			case CULL_ALL -> "cull all but you";
+			case CULL_ALL -> "everything but you";
 			case KEEP_PLAYERS -> "all but real players";
 		};
 		return debug ? base + ", debug: nothing hidden" : base;

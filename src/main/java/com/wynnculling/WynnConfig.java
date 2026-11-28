@@ -73,11 +73,13 @@ public final class WynnConfig {
 				case "PLAYERS" -> {
 					return CullSettings.Mode.KEEP_PLAYERS;
 				}
+				// "OFF" and "SELECTIVE" are the same thing: identity and range rules, no
+				// blanket drop. Earlier builds spelled the default "OFF".
 				case "OFF" -> {
 					return CullSettings.Mode.SELECTIVE;
 				}
 				default -> {
-					LOGGER.warn("[WynnCulling] unknown mode '{}' in {}; using SELECTIVE", raw, FILE_NAME);
+					LOGGER.warn("[WynnCulling] unknown mode '{}' in {}; using CULL_ALL", raw, FILE_NAME);
 				}
 			}
 		}
@@ -87,7 +89,7 @@ public final class WynnConfig {
 		if (bool(props, "hideAll", false)) {
 			return CullSettings.Mode.KEEP_PLAYERS;
 		}
-		return CullSettings.Mode.SELECTIVE;
+		return CullSettings.Mode.CULL_ALL;
 	}
 
 	/** Rewrite the file with a readable header, so a hand edit next to it still makes sense. */
@@ -103,8 +105,8 @@ public final class WynnConfig {
 				# WynnCulling. The in-game screen rewrites this file; a hand edit is read at next
 				# launch.
 				#
-				# mode=SELECTIVE     identity rules plus the ranges below (default)
-				# mode=CULL_ALL      every shadow caster except you
+				# mode=CULL_ALL      every shadow caster except you (default)
+				# mode=SELECTIVE     identity rules plus the ranges below
 				# mode=KEEP_PLAYERS  real players keep shadows, the rest are dropped
 				#
 				# decorRange  blocks before a stand, item/text/block display, frame or painting

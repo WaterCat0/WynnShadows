@@ -25,7 +25,7 @@ public abstract class MixinEntityRenderManager {
 	private <E extends Entity> void wynnculling$shadowGate(E entity, Frustum frustum, double x, double y,
 			double z, CallbackInfoReturnable<Boolean> cir) {
 		try {
-			CullReason reason = EntityClassifier.classify(entity);
+			CullReason reason = EntityClassifier.classify(entity, frustum);
 			if (reason.culls()) {
 				// Bare increment on purpose: this runs per entity per pass.
 				com.wynnculling.WynnCullingMod.onShadowSkip();

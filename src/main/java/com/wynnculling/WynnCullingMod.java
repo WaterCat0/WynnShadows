@@ -15,8 +15,8 @@ public class WynnCullingMod implements ClientModInitializer {
 		// The file is read in WynnConfig's static block; this re-read adopts it explicitly and
 		// creates the file with defaults the first time the mod runs.
 		WynnConfig.load();
-		LOGGER.info("[WynnCulling] mode {} | shader mod: {} | probe {} | debug {}",
-				CullSettings.describe(), IrisShadow.source(),
+		LOGGER.info("[WynnCulling] mode {} | shader mod: {} | {} | probe {} | debug {}",
+				CullSettings.describe(), IrisShadow.source(), EntityCullingBridge.describe(),
 				CullSettings.probe() ? "on" : "off", CullSettings.debug() ? "on" : "off");
 		LOGGER.info("[WynnCulling] settings: {}", WynnConfig.path());
 		if (CullSettings.debug()) {
@@ -24,6 +24,7 @@ public class WynnCullingMod implements ClientModInitializer {
 					+ " what the current mode would have hidden");
 		}
 		EntityClassifier.reset();
+		EntityCullingBridge.refresh();
 	}
 
 	/** Once per rendered frame, from the client render hook. */

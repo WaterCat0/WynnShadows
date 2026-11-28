@@ -2,6 +2,7 @@ package com.wynnculling;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.Frustum;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.DisplayEntity;
 import net.minecraft.entity.mob.MobEntity;
@@ -74,10 +75,10 @@ public final class EntityClassifier {
 	 * <p>In debug mode the answer is always "keep" after the decision has been counted, which
 	 * makes it a measurement run rather than a culling run.
 	 */
-	public static CullReason classify(Entity entity) {
+	public static CullReason classify(Entity entity, Frustum frustum) {
 		boolean debug = CullSettings.debug();
 		long start = debug ? System.nanoTime() : 0L;
-		CullReason reason = decide(entity);
+		CullReason reason = decide(entity, frustum);
 		// Camera-pass calls outnumber shadow-pass calls and always keep the entity, so counting
 		// them would bury the by-rule line in a number nobody can act on.
 		if (debug && reason != CullReason.NO_PASS) {
@@ -90,7 +91,7 @@ public final class EntityClassifier {
 	}
 
 	/** The real verdict, before debug suppression. */
-	private static CullReason decide(Entity entity) {
+	private static CullReason decide(Entity entity, Frustum frustum) {
 		if (!IrisShadow.inShadowPass()) {
 			return CullReason.NO_PASS;
 		}
@@ -110,17 +111,30 @@ public final class EntityClassifier {
 		if (entity.hasPassengerDeep(self) || entity == self.getVehicle()) {
 			return CullReason.MOUNT;
 		}
-		return rule(entity, self);
+		return rule(entity, self, frustum);
 	}
 
 	/**
 	 * One entity, one verdict. Identity, the nameplate check and the decor type are cached per
 	 * entity id, so a cached entity costs a map lookup and a distance compare.
 	 */
-	private static CullReason rule(Entity entity, Entity self) {
+	private static CullReason rule(Entity entity, Entity self, Frustum frustum) {
 		// Both of these get an explicit "is it you" answer even though classify() has already
 		// returned for the local player. Passing the real value keeps the rule readable on its own.
 		boolean isSelf = entity == self;
+		// EntityCulling's verdict is deliberately mode-independent, so it runs before the mode
+		// checks rather than inside one branch. Its path tracer only hides an entity that is
+		// behind geometry the camera confirms, which is a stronger statement than any distance:
+		// it is why a crafting station behind a wall two blocks away loses its shadow here while
+		// a distance rule would never touch it. Off-screen, its answer is not reused, because
+		// whether a directional light sees the entity is the shadow pass' own question and this
+		// mod answers it with distance, whose behaviour the player set in the screen.
+		double distanceSq = distanceSq(entity, self);
+		if (CullRules.shouldCullByEntityCulling(isOnScreen(entity, frustum),
+				EntityCullingBridge.culled(entity))) {
+			return CullReason.ENTITY_CULLING;
+		}
+
 		if (CullSettings.cullAll()) {
 			return CullRules.shouldCullAll(isSelf) ? CullReason.CULL_ALL : CullReason.SELF;
 		}
@@ -134,8 +148,7 @@ public final class EntityClassifier {
 		// Custom models are ordinary mob entities, so distance is the only rule that can drop
 		// them. Checked before decor, because a model is never decor.
 		if (isModelMob(entity)
-				&& CullRules.shouldCullModel(false, false, true, distanceSq(entity, self),
-						CullSettings.modelRange())) {
+				&& CullRules.shouldCullModel(false, false, true, distanceSq, CullSettings.modelRange())) {
 			return CullReason.MODEL_RANGE;
 		}
 
@@ -162,7 +175,7 @@ public final class EntityClassifier {
 		if (underTag) {
 			return CullReason.NPC_TAG;
 		}
-		if (decor && CullRules.shouldCullDecor(true, distanceSq(entity, self), CullSettings.decorRange())) {
+		if (decor && CullRules.shouldCullDecor(true, distanceSq, CullSettings.decorRange())) {
 			return CullReason.DECOR_RANGE;
 		}
 		return CullReason.KEEP;
@@ -198,9 +211,37 @@ public final class EntityClassifier {
 		}
 		lastTickNs = now;
 		tick++;
+		// Both of these are per-tick work kept out of the per-entity path: the nameplate list is a
+		// world scan and the tracing distance is a reflective config read.
+		EntityCullingBridge.refresh();
 		if (tick % RETAG_EVERY == 0) {
 			refreshNpcTags();
 		}
+	}
+
+	/**
+	 * Inside EntityCulling's tracing distance, which is the only band where its verdict means
+	 * anything: past it the mod marks everything visible without tracing.
+	 *
+	 * <p>This is where the two ranges take over, and why they are kept, even in a mode that drops
+	 * everything anyway. With EntityCulling installed its verdict handles the near field and the
+	 * ranges handle the far field, which is the division of work the integration is for.
+	 */
+	private static boolean isOnScreen(Entity entity, Frustum frustum) {
+		double range = EntityCullingBridge.tracingDistance();
+		if (range <= 0.0) {
+			return false;
+		}
+		MinecraftClient mc = MinecraftClient.getInstance();
+		if (mc.player == null) {
+			return false;
+		}
+		// The frustum handed to shouldRender is the camera pass' own, so the screen test matches
+		// what the camera pass decided a moment earlier, for free.
+		if (frustum != null && !frustum.isVisible(entity.getBoundingBox())) {
+			return false;
+		}
+		return distanceSq(entity, mc.player) <= range * range;
 	}
 
 	private static double distanceSq(Entity entity, Entity self) {

@@ -15,7 +15,8 @@ public enum CullReason {
 	KEEP_REAL_PLAYER(false, "real player"),
 	NO_PASS(false, "not a shadow pass"),
 
-	CULL_ALL(true, "cull-all mode"),
+	CULL_ALL(true, "everything-but-you mode"),
+	ENTITY_CULLING(true, "EntityCulling verdict"),
 	KEEP_PLAYERS(true, "not a real player"),
 	MODEL_RANGE(true, "past model range"),
 	DECOR_RANGE(true, "past decor range"),

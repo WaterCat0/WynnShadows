@@ -95,8 +95,8 @@ final class WynnCullingProbe {
 		log.info(line.toString());
 
 		if (stats != null && stats.calls() > 0) {
-			log.info("[WynnCulling/debug] by rule: {} | slowest check {}ns | in view: {}",
-					stats.breakdown(), stats.worstNanos(), types(mc));
+			log.info("[WynnCulling/debug] by rule: {} | slowest check {}ns | {} | in view: {}",
+					stats.breakdown(), stats.worstNanos(), EntityCullingBridge.describe(), types(mc));
 		}
 
 		totalFps += fps;

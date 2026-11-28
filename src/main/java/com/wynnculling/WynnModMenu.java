@@ -32,16 +32,18 @@ public final class WynnModMenu implements ModMenuApi {
 
 			culling.addEntry(entries
 					.startEnumSelector(Text.literal("Mode"), CullSettings.Mode.class, CullSettings.mode())
-					.setDefaultValue(CullSettings.Mode.SELECTIVE)
+					.setDefaultValue(CullSettings.Mode.CULL_ALL)
 					.setEnumNameProvider(mode -> Text.literal(switch ((CullSettings.Mode) mode) {
-						case SELECTIVE -> "Selective (ranges)";
 						case CULL_ALL -> "Everything but you";
+						case SELECTIVE -> "Selective (ranges)";
 						case KEEP_PLAYERS -> "Keep real players";
 					}))
 					.setTooltip(Text.literal(
-							"Selective: identity rules plus the ranges below.\n"
-									+ "Everything but you: the shadow map reduced to one caster.\n"
-									+ "Keep real players: real players keep shadows, the rest are dropped."))
+							"Everything but you: the shadow map reduced to one caster. Default.\n"
+									+ "Selective: identity rules plus the ranges below, no blanket drop.\n"
+									+ "Keep real players: real players keep shadows, the rest are dropped.\n"
+									+ "With EntityCulling installed, everything it hides loses its shadow\n"
+									+ "whatever the mode and however close it is."))
 					.setSaveConsumer(CullSettings::setMode)
 					.build());
 
@@ -88,6 +90,7 @@ public final class WynnModMenu implements ModMenuApi {
 					.build());
 
 			// Debug Mode logs on its own. Probe is the other way round: measure while culling.
+			// Worth saying in the screen, because the two look like they do the same thing.
 			diagnostics.addEntry(entries
 					.startTextDescription(Text.literal(
 							"Debug Mode logs without Probe. Use Probe instead when you want the fps line\n"
