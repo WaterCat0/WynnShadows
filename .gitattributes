@@ -1,0 +1,11 @@
+# Normalise line endings so a Windows contributor cannot rewrite the whole tree.
+* text=auto eol=lf
+
+# Binary assets: never diffed or converted.
+*.jar binary
+*.png binary
+*.gif binary
+
+# Gradle wrapper must keep its exact bytes or the checksum fails.
+gradlew text eol=lf
+gradlew.bat text eol=crlf

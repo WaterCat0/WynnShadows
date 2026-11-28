@@ -2,6 +2,19 @@ build/
 .gradle/
 run/
 *.log
+*.hprof
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+bin/
+out/
 
-# local reference checkouts
+# local reference checkouts, never part of the mod
 reference/
+
+# OS cruft
+.DS_Store
+Thumbs.db

@@ -1,20 +1,25 @@
 {
 	"schemaVersion": 1,
-	"id": "wynnculling",
+	"id": "wynnshadows",
 	"version": "${version}",
-	"name": "WynnCulling",
-	"description": "Client-only shadow-pass culling for Wynncraft. Thins entities out of the shader shadow map; nothing is removed from view. Works with Iris and the WynnIris fork. Debug Mode measures what would be culled without culling anything.",
+	"name": "WynnShadows",
+	"description": "Culls shader shadow casters past a distance you set, for Wynncraft on Iris or WynnIris. Nothing leaves the screen; only the shadows past your range go. Two sliders, no modes.",
+	"authors": [
+		"MiztFish"
+	],
+	"license": "MIT",
+	"icon": "assets/wynnshadows/icon.png",
 	"environment": "client",
 	"entrypoints": {
 		"client": [
-			"com.wynnculling.WynnCullingMod"
+			"com.wynnshadows.WynnShadowsMod"
 		],
 		"modmenu": [
-			"com.wynnculling.WynnModMenu"
+			"com.wynnshadows.WynnShadowsModMenu"
 		]
 	},
 	"mixins": [
-		"wynnculling.mixins.json"
+		"wynnshadows.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.18.1",
@@ -23,6 +28,8 @@
 	},
 	"suggests": {
 		"iris": "*",
-		"wynniris": "*"
+		"wynniris": "*",
+		"modmenu": "*",
+		"cloth-config": "*"
 	}
 }
