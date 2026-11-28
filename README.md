@@ -50,4 +50,9 @@ Distance is the only rule, so an entity behind a wall next to you keeps its shad
 ./gradlew build
 ```
 
-One jar in `build/libs`, and 35 rule checks. MIT licence.
+One jar in `build/libs`, and 46 rule checks. MIT licence.
+
+## AI disclosure
+
+This mod was made with the help of AI. The code and this README came out of that, reviewed and
+tested by hand.
