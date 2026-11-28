@@ -7,6 +7,13 @@ shadow.
 Needs Iris or WynnIris. With no shader pack running there is no shadow map to trim, so the mod
 stays idle and changes nothing.
 
+## In game
+
+![Detlas with Solas Shader, both sliders at 0](screenshots/detlas-solas-0-distance.png)
+
+Detlas, Solas Shader V3.9, player and decor distance both at 0, which drops every other player's
+shadow and every NPC's shadow regardless of how close they are.
+
 ## Settings
 
 Two sliders in ModMenu, saved to `config/wynnshadows.properties`.
