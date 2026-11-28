@@ -32,13 +32,29 @@ public final class CullRulesTest {
 		// Slider bounds are enforced here, so a hand-edited file cannot ask for a 10000 block range.
 		CullSettings.setDecorRange(10_000);
 		checks++;
-		if (CullSettings.decorRange() != 256.0 || CullSettings.decorRangeSq() != 256.0 * 256.0) {
-			throw new AssertionError("range should clamp to 256, got " + CullSettings.decorRange());
+		if (CullSettings.decorRange() != CullSettings.MAX_RANGE
+				|| CullSettings.decorRangeSq() != (double) CullSettings.MAX_RANGE * CullSettings.MAX_RANGE) {
+			throw new AssertionError("range should clamp to the slider max, got " + CullSettings.decorRange());
 		}
 		CullSettings.setDecorRange(-5);
 		checks++;
 		if (CullSettings.decorRange() != 0.0) {
 			throw new AssertionError("range should clamp to 0, got " + CullSettings.decorRange());
+		}
+
+		// The top of the slider reads as inf and has to behave as unlimited in the rule itself.
+		CullSettings.setDecorRange(CullSettings.MAX_RANGE);
+		checks++;
+		if (CullRules.shouldCull(false, 255.0 * 255.0, CullSettings.decorRangeSq())) {
+			throw new AssertionError("inf must keep a caster just inside it");
+		}
+		checks++;
+		if (!CullSettings.isUnlimited(CullSettings.decorRange())) {
+			throw new AssertionError("the slider max must report as unlimited");
+		}
+		checks++;
+		if (CullSettings.isUnlimited(CullSettings.MAX_RANGE - 1)) {
+			throw new AssertionError("one step below the max must still cull");
 		}
 
 		// A missing key is NaN, which must leave the default rather than zero the range.

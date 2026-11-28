@@ -32,27 +32,34 @@ public final class WynnShadowsClothScreen implements ConfigScreenFactory<Screen>
 				.build());
 
 		culling.addEntry(entries
-				.startIntSlider(Text.literal("Player distance"), (int) CullSettings.playerRange(), 0, 256)
+				.startIntSlider(Text.literal("Player distance"), (int) CullSettings.playerRange(), 0,
+						CullSettings.MAX_RANGE)
 				.setDefaultValue(64)
 				.setTooltip(Text.literal(
 						"Blocks another player keeps their shadow. Past it their shadow is dropped.\n"
-								+ "0 drops every other player's shadow."))
-				.setTextGetter(v -> Text.literal(v + " blocks"))
+								+ "0 drops every other player's shadow. inf leaves them all alone."))
+				.setTextGetter(WynnShadowsClothScreen::rangeLabel)
 				.setSaveConsumer(CullSettings::setPlayerRange)
 				.build());
 
 		culling.addEntry(entries
-				.startIntSlider(Text.literal("Decor distance"), (int) CullSettings.decorRange(), 0, 256)
+				.startIntSlider(Text.literal("Decor distance"), (int) CullSettings.decorRange(), 0,
+						CullSettings.MAX_RANGE)
 				.setDefaultValue(32)
 				.setTooltip(Text.literal(
 						"Blocks everything else keeps its shadow: NPCs, mobs, custom models,\n"
 								+ "stands, item and text displays, frames. Past it the shadow is dropped.\n"
-								+ "0 drops all of them."))
-				.setTextGetter(v -> Text.literal(v + " blocks"))
+								+ "0 drops all of them. inf leaves them all alone."))
+				.setTextGetter(WynnShadowsClothScreen::rangeLabel)
 				.setSaveConsumer(CullSettings::setDecorRange)
 				.build());
 
 		builder.setSavingRunnable(CullSettings::save);
 		return builder.build();
+	}
+
+	/** The top of a slider is spelled inf: it drops nothing, so it reads as no limit. */
+	private static Text rangeLabel(int blocks) {
+		return Text.literal(CullSettings.isUnlimited(blocks) ? "inf" : blocks + " blocks");
 	}
 }
