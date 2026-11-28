@@ -2,3 +2,6 @@ build/
 .gradle/
 run/
 *.log
+
+# local reference checkouts
+reference/

@@ -1,26 +1,61 @@
 package com.wynnculling;
 
 import net.fabricmc.api.ClientModInitializer;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import net.minecraft.client.MinecraftClient;
 
 public class WynnCullingMod implements ClientModInitializer {
 
 	public static final String MOD_ID = "wynnculling";
-	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+	public static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(MOD_ID);
 
-	private static int lastLoggedCulled = -1;
-
-	public static void onCullPass(int culledCount) {
-		if (culledCount == lastLoggedCulled) {
-			return;
-		}
-		lastLoggedCulled = culledCount;
-		LOGGER.info("[WynnCulling] culled {} fake players/NPCs this frame", culledCount);
-	}
+	private static volatile long skips;
 
 	@Override
 	public void onInitializeClient() {
-		LOGGER.info("[WynnCulling] active — identity-based fake-player/NPC cull enabled");
+		// The file is read in WynnConfig's static block; this re-read adopts it explicitly and
+		// creates the file with defaults the first time the mod runs.
+		WynnConfig.load();
+		LOGGER.info("[WynnCulling] mode {} | shader mod: {} | probe {} | debug {}",
+				CullSettings.describe(), IrisShadow.source(),
+				CullSettings.probe() ? "on" : "off", CullSettings.debug() ? "on" : "off");
+		LOGGER.info("[WynnCulling] settings: {}", WynnConfig.path());
+		if (CullSettings.debug()) {
+			LOGGER.info("[WynnCulling] debug mode is on: nothing will be hidden, the log will show"
+					+ " what the current mode would have hidden");
+		}
+		EntityClassifier.reset();
+	}
+
+	/** Once per rendered frame, from the client render hook. */
+	public static void onFrame(MinecraftClient mc) {
+		if (!CullSettings.probe() && !CullSettings.debug()) {
+			// Idle: drop the counters so switching the probe on does not open with a spike built
+			// from the whole session up to that moment.
+			takeSkips();
+			if (!DebugStats.empty()) {
+				DebugStats.reset();
+			}
+			return;
+		}
+		WynnCullingProbe.frame(mc);
+	}
+
+	/**
+	 * One entity skipped in a shadow pass. This is the hot path: it runs per entity per pass, so
+	 * it does nothing but increment.
+	 */
+	public static void onShadowSkip() {
+		skips++;
+	}
+
+	/** Read and clear the shared counter. Called from the probe, never from the render loop. */
+	static long takeSkips() {
+		long v = skips;
+		skips -= v;
+		return v;
+	}
+
+	public static void onShutdown() {
+		WynnCullingProbe.summary(LOGGER);
 	}
 }

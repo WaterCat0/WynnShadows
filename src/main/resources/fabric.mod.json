@@ -3,15 +3,26 @@
 	"id": "wynnculling",
 	"version": "${version}",
 	"name": "WynnCulling",
-	"description": "Client-only cull of Wynncraft fake remote players and NPCs by scoreboard identity, without hiding real local players.",
+	"description": "Client-only shadow-pass culling for Wynncraft. Thins entities out of the shader shadow map; nothing is removed from view. Works with Iris and the WynnIris fork. Debug Mode measures what would be culled without culling anything.",
 	"environment": "client",
 	"entrypoints": {
-		"client": ["com.wynnculling.WynnCullingMod"]
+		"client": [
+			"com.wynnculling.WynnCullingMod"
+		],
+		"modmenu": [
+			"com.wynnculling.WynnModMenu"
+		]
 	},
-	"mixins": ["wynnculling.mixins.json"],
+	"mixins": [
+		"wynnculling.mixins.json"
+	],
 	"depends": {
 		"fabricloader": ">=0.18.1",
 		"minecraft": "1.21.11",
 		"java": ">=17"
+	},
+	"suggests": {
+		"iris": "*",
+		"wynniris": "*"
 	}
 }
