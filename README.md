@@ -16,14 +16,14 @@ Two sliders in ModMenu, saved to `config/wynnshadows.properties`.
 | Player distance | other players | 64 blocks |
 | Decor distance | NPCs, mobs, custom models, stands, displays, frames | 32 blocks |
 
-A caster past its distance loses its shadow. Set 0 to drop the whole group. The slider runs 0 to 256,
-then one more stop that reads `inf` and culls nothing, so sliding past 256 turns the mod off. You
-keep your shadow, and so does whatever you are riding or being carried by.
+Both sliders run from 0 to 256, and then one more stop that reads `inf`.
 
-Past the pack's own `shadowDistance` the caster was already culled, so a larger value gains nothing.
-That distance varies by pack and preset, from 64 up to 1024, and one pack has no such setting at all.
-So 256 stays a plain number and the stop after it says `inf` instead of pretending a bigger number
-does more.
+- **0** is the aggressive end: that whole group loses its shadow, at any distance.
+- **1 to 256** is a distance in blocks. A caster past it loses its shadow, one closer keeps it.
+- **`inf`** turns the mod off. Nothing is dropped at any distance, so shadows behave exactly as
+  they would without the mod installed.
+
+You and whatever you are riding always keep your shadow, wherever the sliders sit.
 
 ## Install
 

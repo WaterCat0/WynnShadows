@@ -10,9 +10,8 @@ public final class CullSettings {
 	public static final int MAX_RANGE = 256;
 
 	/**
-	 * The far end of the slider, and what it stores. Past any pack's own distance, so it culls in
-	 * practice only on the unplayable presets, and the stop above it is the honest off switch. A
-	 * finite number keeps the comparison a plain double.
+	 * The int stop a slider shows above {@link #MAX_RANGE}, because an int slider cannot hold
+	 * infinity. It is a slider position only: {@link #clamp} turns it into real infinity.
 	 */
 	public static final int OFF_RANGE = MAX_RANGE + 1;
 
@@ -57,23 +56,44 @@ public final class CullSettings {
 	}
 
 	public static void setPlayerRange(double value) {
-		double clamped = clamp(value);
-		playerRangeSq = clamped * clamped;
-		playerRange = clamped;
+		set(value, true);
 	}
 
 	public static void setDecorRange(double value) {
-		double clamped = clamp(value);
-		decorRangeSq = clamped * clamped;
-		decorRange = clamped;
+		set(value, false);
 	}
 
-	/** @return true when this range sits on the far stop, which culls nothing. */
+	/**
+	 * Stores the block count the file and screen see, and the squared form the gate reads. On the
+	 * inf stop the squared form is infinity, so {@link CullRules} drops nothing: that is the mod
+	 * switched off, not a big distance.
+	 */
+	private static void set(double value, boolean player) {
+		double clamped = clamp(value);
+		double sq = isUnlimited(clamped) ? Double.POSITIVE_INFINITY : clamped * clamped;
+		if (player) {
+			playerRange = clamped;
+			playerRangeSq = sq;
+		} else {
+			decorRange = clamped;
+			decorRangeSq = sq;
+		}
+	}
+
+	/**
+	 * @return true when this value is the inf stop: the mod is off and nothing is dropped. A plain
+	 *     number is stored, so the file stays readable, and the rule swaps it for infinity instead.
+	 */
 	public static boolean isUnlimited(double range) {
 		return range >= OFF_RANGE;
 	}
 
-	/** The slider stops at 0, 256, and inf, so a hand-edited 300 still lands on inf. */
+	/** The stored range as a slider position, for reopening the screen. */
+	public static int sliderStop(double range) {
+		return isUnlimited(range) ? OFF_RANGE : (int) range;
+	}
+
+	/** The slider stops at 0, {@link #MAX_RANGE}, and the inf stop. A hand-edited 300 lands on inf. */
 	private static double clamp(double v) {
 		return Math.max(0.0, Math.min(OFF_RANGE, v));
 	}

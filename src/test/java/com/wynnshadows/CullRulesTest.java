@@ -33,7 +33,8 @@ public final class CullRulesTest {
 		CullSettings.setDecorRange(10_000);
 		checks++;
 		if (CullSettings.decorRange() != CullSettings.OFF_RANGE) {
-			throw new AssertionError("range should clamp to the off stop, got " + CullSettings.decorRange());
+			throw new AssertionError("anything past the top must land on the inf stop, got "
+					+ CullSettings.decorRange());
 		}
 		CullSettings.setDecorRange(-5);
 		checks++;
@@ -41,6 +42,20 @@ public final class CullRulesTest {
 			throw new AssertionError("range should clamp to 0, got " + CullSettings.decorRange());
 		}
 
+		// 0 is the other end: no shadow for anything the group covers, at any distance.
+		CullSettings.setDecorRange(0);
+		checks++;
+		if (CullSettings.decorRangeSq() != 0.0) {
+			throw new AssertionError("0 must store a zero range, got " + CullSettings.decorRangeSq());
+		}
+		checks++;
+		if (!CullRules.shouldCull(false, 1.0, CullSettings.decorRangeSq())) {
+			throw new AssertionError("0 must drop a caster one block away");
+		}
+		checks++;
+		if (CullRules.shouldCull(false, 0.0, CullSettings.decorRangeSq())) {
+			throw new AssertionError("0 must still keep a caster on top of you");
+		}
 		// 256 is a real distance and still culls: only the stop above it is inf.
 		CullSettings.setDecorRange(CullSettings.MAX_RANGE);
 		checks++;
@@ -56,11 +71,22 @@ public final class CullRulesTest {
 			throw new AssertionError("256 must keep a caster inside it");
 		}
 
-		// The inf stop has to behave as unlimited in the rule itself.
+		// The inf stop means the mod is off: nothing may be culled at any distance at all. The file
+		// stores the plain 257, and the gate still has to drop nothing.
 		CullSettings.setDecorRange(CullSettings.OFF_RANGE);
 		checks++;
-		if (CullRules.shouldCull(false, 256.0 * 256.0, CullSettings.decorRangeSq())) {
-			throw new AssertionError("inf must keep a caster at 256 blocks");
+		if (CullSettings.decorRange() != 257.0) {
+			throw new AssertionError("the inf stop must store a plain 257, got " + CullSettings.decorRange());
+		}
+		checks++;
+		if (!Double.isInfinite(CullSettings.decorRangeSq())) {
+			throw new AssertionError("the inf stop must gate on infinity, got " + CullSettings.decorRangeSq());
+		}
+		for (double blocks : new double[] {257, 258, 1_000, 30_000_000, 1e9}) {
+			checks++;
+			if (CullRules.shouldCull(false, blocks * blocks, CullSettings.decorRangeSq())) {
+				throw new AssertionError("inf must cull nothing, but dropped a caster at " + blocks);
+			}
 		}
 		checks++;
 		if (!CullSettings.isUnlimited(CullSettings.decorRange())) {
@@ -69,6 +95,17 @@ public final class CullRulesTest {
 		checks++;
 		if (CullSettings.isUnlimited(CullSettings.MAX_RANGE)) {
 			throw new AssertionError("256 must not report as unlimited");
+		}
+
+		// Reopening the screen on an infinite value must show the inf stop, not a crashed cast.
+		checks++;
+		if (CullSettings.sliderStop(CullSettings.decorRange()) != CullSettings.OFF_RANGE) {
+			throw new AssertionError("inf must reopen at the top stop, got "
+					+ CullSettings.sliderStop(CullSettings.decorRange()));
+		}
+		checks++;
+		if (CullSettings.sliderStop(128) != 128) {
+			throw new AssertionError("a real distance must reopen as itself");
 		}
 
 		// A missing key is NaN, which must leave the default rather than zero the range.

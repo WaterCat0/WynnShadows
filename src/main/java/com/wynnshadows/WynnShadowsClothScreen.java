@@ -32,24 +32,24 @@ public final class WynnShadowsClothScreen implements ConfigScreenFactory<Screen>
 				.build());
 
 		culling.addEntry(entries
-				.startIntSlider(Text.literal("Player distance"), (int) CullSettings.playerRange(), 0,
+				.startIntSlider(Text.literal("Player distance"), CullSettings.sliderStop(CullSettings.playerRange()), 0,
 						CullSettings.OFF_RANGE)
 				.setDefaultValue(64)
 				.setTooltip(Text.literal(
 						"Blocks another player keeps their shadow. Past it their shadow is dropped.\n"
-								+ "0 drops every other player's shadow. inf leaves them all alone."))
+								+ "0 drops every other player's shadow. inf turns the mod off."))
 				.setTextGetter(WynnShadowsClothScreen::rangeLabel)
 				.setSaveConsumer(CullSettings::setPlayerRange)
 				.build());
 
 		culling.addEntry(entries
-				.startIntSlider(Text.literal("Decor distance"), (int) CullSettings.decorRange(), 0,
+				.startIntSlider(Text.literal("Decor distance"), CullSettings.sliderStop(CullSettings.decorRange()), 0,
 						CullSettings.OFF_RANGE)
 				.setDefaultValue(32)
 				.setTooltip(Text.literal(
 						"Blocks everything else keeps its shadow: NPCs, mobs, custom models,\n"
 								+ "stands, item and text displays, frames. Past it the shadow is dropped.\n"
-								+ "0 drops all of them. inf leaves them all alone."))
+								+ "0 drops all of them. inf turns the mod off."))
 				.setTextGetter(WynnShadowsClothScreen::rangeLabel)
 				.setSaveConsumer(CullSettings::setDecorRange)
 				.build());
