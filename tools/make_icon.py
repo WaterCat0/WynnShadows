@@ -27,22 +27,25 @@ def build_pixels():
     rows = []
     cx = cy = SIZE / 2.0
     radius = SIZE * 0.22
+    # Its shadow: an ellipse offset down and slightly right, as if lit from the
+    # upper left. Drawn first so the disc sits on top of it and the shadow shows
+    # only where it peeks out below.
+    ex, ey = cx + radius * 0.12, cy + radius * 0.85
+    srx, sry = radius * 1.15, radius * 0.5
     for y in range(SIZE):
         row = []
         for x in range(SIZE):
             px = bg
-            # The caster: a filled disc, antialiased on its edge.
+            # The shadow, fading with distance so the point of the mod
+            # (diminishing returns past a range) is visible in the mark itself.
+            e = ((x - ex) / srx) ** 2 + ((y - ey) / sry) ** 2
+            if e < 1.0:
+                px = blend(px, shade, 0.72 * (1.0 - e))
+            # The caster: a filled disc, antialiased on its edge, painted over the shadow.
             d = math.hypot(x - cx, y - cy)
             a = max(0.0, min(1.0, radius + 0.5 - d))
             if a > 0:
                 px = blend(px, sun, a)
-            # Its shadow: an ellipse below, fading with distance so the point of the
-            # mod (diminishing returns past a range) is visible in the mark itself.
-            ex, ey = cx + 14, cy + 34
-            e = ((x - ex) / (radius * 1.35)) ** 2 + ((y - ey) / (radius * 0.55)) ** 2
-            if e < 1.0:
-                fade = 1.0 - e
-                px = blend(px, shade, 0.72 * fade)
             row.append(px)
         rows.append(row)
     return rows
